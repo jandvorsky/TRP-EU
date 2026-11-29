@@ -1,0 +1,47 @@
+# =====================================================================
+# TRP-EU (Visual FoxPro 9) - vyber suborov pre git
+#
+# SLEDOVANE (zdrojovy kod projektu):
+#   progs/*.prg, libs/*.vcx|*.vct|*.vca, menus/*.mnx|*.mnt|*.mna,
+#   reports/ a synchro/ *.frx|*.frt|*.fra|*.lbx|*.lbt|*.lba,
+#   trp-eu.pjx|.pjt|.pjm, include/*.h, *.ini, config.fpw, reg.bat,
+#   trp-eu.exe.config, graphics/*, Data/*.dbc|*.dct|*.dcx|*.dbf,
+#   Other/*.xml|*.md|*.ps1, runtime DLL (ieKasa*, Validator*).
+#
+# NESLEDOVANE (vid nizsie): kompilaty, VFP IDE artefakty, logy,
+#   zalohy, docasne subory, legacy Visual SourceSafe metadata.
+# Poznamka: *.vct / *.vca / *.frt / *.mnt / *.lbt su MEMO/TEXT zdroje
+#   s kodom metod - NESMU sa ignorovat (nie su to generovane subory).
+#   Rovnako *.dcx (database container) nie je to iste ako *.CDX index.
+# =====================================================================
+
+# --- kompilovane vystupy (VFP ich vytvara pri COMPILE / BUILD EXE) ---
+*.FXP
+*.fxp
+trp-eu.exe
+
+# --- VFP IDE / runtime artefakty (per-user, menia sa pri kazdom spusteni) ---
+foxuser.dbf
+foxuser.fpt
+trp-eu_app.DBF
+trp-eu_app.FPT
+trp_eu_ref.CDX
+trp_eu_ref.DBF
+trp_eu_ref.FPT
+*.FPT
+*.fpt
+
+# --- docasne subory, logy, zalohy ---
+*.TMP
+*.tmp
+~*.*
+*.log
+*.LOG
+*.BAK
+*.bak
+Log/
+ECR3_test.txt
+ECR3_sim.log
+
+# --- legacy Visual SourceSafe (projekt teraz pouziva git) ---
+mssccprj.scc

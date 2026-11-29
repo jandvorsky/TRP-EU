@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='windows-1250'?>
+
+<pohlady>
+	<pohlad nazov="vwPrehlad" popis="z tabuľky blok_hlav vyberie pokladničné bloky za požadovaný deň">
+		<param meno="gdDatum" popis="datum, pre ktorý sa vyberajú bloky"/>
+		<pouzitie subor="myforms.vcx" trieda="frmPrehlad"/>
+	</pohlad>
+	<pohlad nazov="vwZozPoloz" popis="z tabuľky blok_riad vyberie položky jedného bloku">
+		<param meno="gnCisloBlok" popis="číslo bloku, pre ktorý sa vyberajú položky"/>
+		<pouzitie subor="myforms.vcx" trieda="frmZozPoloz"/>
+	</pohlad>
+	<pohlad nazov="vwTmpBlok" popis="obsahuje položky rozblokovaného bloku tabuľky TmpBlok">
+		<pouzitie subor="myforms.vcx" trieda="frmPlatba" poznamka="po spracovaní platby vymaže všetky záznamy z pohľadu (zdroj.tabuľky TmpBlok)"/>
+		<pouzitie subor="myforms.vcx" trieda="frmPokladna" poznamka="vädšina operácii je vykonávaných nad týmto pohľadom"/>
+		<pouzitie subor="myforms.vcx" trieda="frmPolozka" poznamka="pri zmene množstva sú z pohľadu načítané potrebné dáta o modifikovanom zázname"/>
+	</pohlad>
+</pohlady>

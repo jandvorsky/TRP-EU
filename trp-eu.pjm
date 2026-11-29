@@ -1,0 +1,93 @@
+Version=  1.20
+Author=
+Company=
+Address=
+City=
+State=
+Zip=
+Country=
+SaveCode=.F.
+Debug=.F.
+Encrypt=.F.
+NoLogo=.F.
+CommentStyle=0
+Comments=Oprava chyby storna
+CompanyName=T.M.A. S.W.H.
+FileDescription= 
+LegalCopyright=
+LegalTrademarks=
+ProductName= 
+Major=2
+Minor=4
+Revision=2
+AutoIncrement=.F.
+[OLEServers]
+[OLEServersEnd]
+[ProjectFiles]
+         0,x,graphics\cash.ico,.F.,.F.,0,,,
+ 541677394,P,progs\main.prg,.F.,.T.,0,,,Z·kladn˝ program
+ 541677402,T,include\konstanty.h,.F.,.F.,0,,,Reùazce pouûitÈ v aplik·cii
+ 541677441,V,libs\main.vcx,.F.,.F.,0,,,äpecifickÈ triedy k aplik·cii
+ 689333677,P,progs\plib.prg,.F.,.F.,1250,,,Kniûnica procedur a funkcii
+ 745312515,V,libs\myforms.vcx,.F.,.F.,0,,,
+ 745312520,V,libs\controls.vcx,.F.,.F.,0,,,
+ 745312552,P,progs\setobjrf.prg,.F.,.F.,1250,,,
+ 745312565,M,menus\debug.mnx,.F.,.F.,0,,,
+ 745312567,M,menus\main.mnx,.F.,.F.,0,,,
+ 745312598,x,graphics\firstrec.bmp,.F.,.F.,1250,,,
+ 745312598,x,graphics\priorrec.bmp,.F.,.F.,1250,,,
+ 745312598,x,graphics\nextrec.bmp,.F.,.F.,1250,,,
+ 745312598,x,graphics\lastrec.bmp,.F.,.F.,1250,,,
+ 745312598,x,graphics\new.bmp,.F.,.F.,1250,,,
+ 745312599,x,graphics\save.bmp,.F.,.F.,1250,,,
+ 745312599,x,graphics\restore.bmp,.F.,.F.,1250,,,
+ 745312599,x,graphics\delete.bmp,.F.,.F.,1250,,,
+ 745312599,x,graphics\close.bmp,.F.,.F.,1250,,,
+ 746962612,x,graphics\cancel.bmp,.F.,.F.,0,,,
+ 746979665,x,graphics\modify.bmp,.F.,.F.,0,,,
+ 747138900,x,graphics\platba.bmp,.F.,.F.,1250,,,
+ 747193395,R,reports\hotovost.frx,.F.,.F.,0,,,
+ 747264973,V,libs\oneinstance.vcx,.F.,.F.,0,,,pri opatovnom spusteni app zobrazi spustenu app
+ 747265495,P,progs\activateappinstance.prg,.F.,.F.,1250,,,pouziva trieda oneinstance
+ 747330587,x,graphics\secur08.ico,.F.,.F.,1250,,,
+ 747330587,x,graphics\h_point.cur,.F.,.F.,1250,,,
+ 747389123,x,graphics\storno.bmp,.F.,.F.,1250,,,
+ 747389235,x,graphics\zruszlav.bmp,.F.,.F.,1250,,,
+ 747389235,x,graphics\zlava.bmp,.F.,.F.,1250,,,
+ 789357635,B,reports\cenovka_male2.lbx,.F.,.F.,0,,,
+ 789357635,B,reports\cenovka_male.lbx,.F.,.F.,0,,,
+ 789357635,R,reports\predaj_tovaru_predajna_colskup.frx,.F.,.F.,0,,,
+ 789357635,R,reports\predaj_tovaru_predajna.frx,.F.,.F.,0,,,
+ 815510658,R,reports\rozpishot.frx,.F.,.F.,0,,,
+ 816884340,R,reports\rozdiely.frx,.F.,.F.,0,,,
+ 831494956,B,reports\cenovka_eu.lbx,.F.,.F.,0,,,
+ 841526742,R,reports\predaj_tovaru_predajna_diplomat.frx,.F.,.F.,0,,,
+ 841723513,x,graphics\eu.jpg,.F.,.F.,1250,,,
+ 841725193,V,libs\baseclass.vcx,.F.,.F.,0,,,
+ 841725430,V,libs\gener.vcx,.F.,.F.,0,,,
+ 908440781,V,libs\toolbars.vcx,.F.,.F.,0,,,
+ 908440902,M,menus\upravy.mnx,.F.,.F.,0,,,
+ 911038776,R,reports\stavuzavd.frx,.F.,.F.,0,,,
+ 961692722,B,reports\cenovka_male22.lbx,.F.,.F.,0,,,
+1015916234,B,reports\gh_cenovka11.lbx,.F.,.F.,0,,,
+1015916238,B,reports\gh_cenovka22.lbx,.F.,.F.,0,,,
+1015916389,B,reports\cenovka_velke.lbx,.F.,.F.,0,,,
+1015916782,x,graphics\logo1.bmp,.F.,.F.,0,,,
+1015916782,x,graphics\logo2.bmp,.F.,.F.,0,,,
+1021150840,B,reports\gh_cenovka1.lbx,.F.,.F.,0,,,
+1021150854,B,reports\gh_cenovka2.lbx,.F.,.F.,0,,,
+1024894811,R,reports\stav_zasob_predajna.frx,.F.,.F.,0,,,
+1024894816,R,reports\stav_zasob_predajna_colskup.frx,.F.,.F.,0,,,
+1026527796,B,reports\gh_cenovka3.lbx,.F.,.F.,0,,,
+1060927054,x,trp-eu.ini,.F.,.F.,1250,,,
+1060929945,d,data\colnis.dbc,.T.,.F.,0,,,
+1060979428,D,data\curpredajpom.dbf,.T.,.F.,0,,,
+1060979430,D,data\dczzostatok.dbf,.T.,.F.,0,,,
+1060979436,D,data\tmpvydajka.dbf,.T.,.F.,0,,,
+1060979437,D,data\vydajdcz.dbf,.T.,.F.,0,,,
+1060990307,T,info.txt,.F.,.F.,1250,,,
+1060990768,T,fm\blok.txt,.F.,.F.,1250,,,
+1060990775,T,fm\info.txt,.F.,.F.,1250,,,
+1060990786,x,fm\fm_copy.exe,.F.,.F.,1250,,,
+1060994501,x,data\tmpblok.dbf,.F.,.F.,1250,,,
+[EOF]

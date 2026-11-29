@@ -1,0 +1,545 @@
+SCCTEXT Version 4.0.0.2
+PLATFORM C(8,0),UNIQUEID C(10,0),TIMESTAMP N(10,0),CLASS M(4,0),CLASSLOC M(4,0),BASECLASS M(4,0),OBJNAME M(4,0),PARENT M(4,0),PROPERTIES M(4,0),PROTECTED M(4,0),METHODS M(4,0),OBJCODE M(4,0),OLE M(4,0),OLE2 M(4,0),RESERVED1 M(4,0),RESERVED2 M(4,0),RESERVED3 M(4,0),RESERVED4 M(4,0),RESERVED5 M(4,0),RESERVED6 M(4,0),RESERVED7 M(4,0),RESERVED8 M(4,0),USER M(4,0)
+1252
+
+[ RECORD]
+[PLATFORM] COMMENT 
+[UNIQUEID] Class     
+[START RESERVED1]
+VERSION =  0.029[END RESERVED1]
+
+[ RECORD]
+[PLATFORM] WINDOWS 
+[UNIQUEID] _07G0X3BBC
+[CLASS] baseapp
+[CLASSLOC] gener.vcx
+[BASECLASS] custom
+[OBJNAME] pokladna
+[START PROPERTIES]
+Comment = "Trieda aplikácie"
+ncisblokstorno = 0
+cmainmenu = main.mpr
+cdatabase = colnis
+Name = "pokladna"
+[END PROPERTIES]
+[START METHODS]
+PROCEDURE npokladna_assign
+LPARAMETERS vNewVal
+
+This.nPokladna = m.vNewVal
+
+SQLEXEC(This.nConnHandle, 'SELECT idPred FROM CisPokl WHERE idPokl = ' + ALLTRIM(STR(This.nPokladna)))
+This.nPredajna = sqlresult.idPred
+ENDPROC
+PROCEDURE getreaderport
+*~ nacita cislo Portu citacky
+
+lcValue = GetFieldIni("Defaults", "ReaderCom", 4)
+
+IF TYPE('lcValue') != 'L'
+	lnReaderPort = ALLTRIM(lcValue)
+ENDIF	
+
+RETURN lnReaderPort
+
+ENDPROC
+PROCEDURE Destroy
+DODEFAULT()
+
+*~ zapisanie ukoncenia aplikacie
+SQLEXEC(this.nConnHandle, "EXEC spPristup " + ALLTRIM(STR(This.nPokladna)) + ", '2'")
+SQLDISCONNECT(This.nConnHandle)
+ENDPROC
+PROCEDURE Init
+LOCAL llRetVal, ;
+      lnRetVal, ;
+	  lcUserLevel, ;
+	  lcBuffer, ;
+	  llShowIntro, ;
+	  lcLoginString
+
+PUBLIC gcOpOsoba
+PUBLIC gcOpOsobaPoz
+
+IF !DEBUGMODE
+	SET CLASSLIB TO OneInstance ADDITIVE
+	PUBLIC goOneInstance, gnConnHandle
+	goOneInstance = CREATEOBJECT("OneInstance")
+ENDIF
+
+llRetVal = BaseApp::INIT()
+*~ kontola legalnosti
+lcMAC = ""
+lcComputerName = "."
+loWMIService = GETOBJECT("winmgmts:\\" + lcComputerName + "\root\cimv2")
+loItems = loWMIService.ExecQuery("Select * from Win32_NetworkAdapter",,48)
+FOR EACH loItem IN loItems
+    lcMACAddress = loItem.MACAddress
+    IF !ISNULL(lcMACAddress) AND loItem.AdapterType = 'ethernet'
+        lcMAC = loItem.MACAddress
+        EXIT
+    ENDIF
+ENDFOR
+*WAIT "MAC: " + lcMac WINDOW 
+val = CREATEOBJECT("Heitec.validator.validator")
+tRes = val.ProcessString(lcMac)
+tRes1 = val.GetHash(tRes)
+
+*WAIT "Hash: " + tRes1 WINDOW 
+lcBuffer = GetFieldIni("Defaults", "FT4000Code", 33)
+IF !EMPTY(ALLTRIM(lcBuffer))
+	*MESSAGEBOX("tRes:   (" + tres1 + ") " + CHR(13)+"Buffer: (" + ALLTRIM(lcBuffer)+ ")",0)
+	IF ALLTRIM(tRes1) == ALLTRIM(lcBuffer)
+		llRetVal = .T.
+	ELSE 
+		CLEAR EVENTS
+		*~ 23.11.2016 J@no
+		*MESSAGEBOX(NOTLICENCED, MB_OK, ERRORTITLE)
+		MESSAGEBOX(NOTLICENCED + IIF(ALLTRIM(lcBuffer)=='Show MAC',CRLF + '(' + lcMac  + ')',''), MB_OK, ERRORTITLE)
+		llRetVal = .F. 
+	ENDIF 
+ELSE
+	CLEAR EVENTS
+	MESSAGEBOX(NOTLICENCED, MB_OK, ERRORTITLE)
+	llRetVal = .F. 
+ENDIF	
+
+IF llRetVal
+	*~ Naèítam hodnotu ShowSplash z INI súboru pre zobrazenie Splash okna
+	lcValue = GetFieldIni("Defaults", "ShowSplash", 1)
+	IF TYPE('lcValue') != 'L'
+		llShowSplash = (VAL(lcValue) = 1)
+	ENDIF	
+	IF llShowSplash
+		*~ Zobrazím Splash Okno
+		PUBLIC loSplash
+		loSplash = NEWOBJECT("frmSplash", "myForms")
+		IF VARTYPE(loSplash) = "O"
+			lnSeconds = SECONDS()
+			loSplash.SHOW()
+		ENDIF
+	ENDIF
+
+	*~ Skryjem Splash okno, ak uplynie povolený èas alebo po stlaèení klávesnice (myši)
+	IF VARTYPE(loSplash) = "O"
+		=INKEY(SPLASHDELAY-(SECONDS()-lnSeconds),"MH")
+		loSplash.RELEASE()
+		RELEASE loSplash
+	ENDIF
+
+	*~ Prihlásenie
+	IF !DEBUGMODE
+		llRetVal = this.Login()
+		this.nConnHandle = gnConnHandle
+	ELSE 
+		lcConnString = DBGETPROP('Connect1',"CONNECTION","CONNECTSTRING")
+		STORE SQLSTRINGCONNECT(lcConnString) TO this.nConnHandle 
+		IF this.nConnHandle  <= 0
+		   	MESSAGEBOX(CONNECTERROR, MB_OK + MB_ICONSTOP, ERRORTITLE)
+		   	writelog(0,CONNECTERROR)
+			llRetVal = .F.
+		ENDIF
+		This.nUserLevel = 3		&& administrator
+	ENDIF
+	RELEASE gnConnHandle
+	
+	IF llRetVal
+		*~ zisti ID pokladne z INI suboru
+		lcValue = GetFieldIni("Defaults", "IDPokl", 3)
+		IF TYPE('lcValue') != 'L'
+			This.nPokladna = VAL(ALLTRIM(lcValue))
+		ELSE
+     		writelog(0,'pokladna init return false 1')
+			llRetVal = .F.
+		ENDIF	
+
+		*~ nacita pocet riadkov pre odriadkovanie FM z INI a zapise do property
+		lcValue = GetFieldIni("Defaults", "FMPocRiad", 4)
+		IF TYPE('lcValue') != 'L'
+			This.nFMPocRiad = VAL(ALLTRIM(lcValue))
+		ELSE
+    		writelog(0,'pokladna init return false 2')
+			llRetVal = .F.
+		ENDIF	
+
+		*~ zisti, ci porovnavat pocet blokov v FM a v systeme
+		lcFMTestBlok = GetFieldIni("Defaults", "FMTestBlok", 3)
+		IF TYPE('lcValue') != 'L'
+			This.lFMTestBlok = IIF(lcFMTestBlok == '1', .T., .F.)
+		ELSE
+		    writelog(0,'pokladna init return false 3')
+			llRetVal = .F.
+		ENDIF	
+
+		*~ zisti, ci je pripojeny FM
+		lcBuffer = SPACE(1) + CHR(0)
+		IF GetPrivStr("Defaults", "FMEnabled", "", @lcBuffer, LEN(lcBuffer), CURDIR() + INIFILE) > 0
+			IF !EMPTY(ALLTRIM(lcBuffer))
+				This.lFMEnabled = IIF(VAL(ALLTRIM(lcBuffer)) = 1, .T., .F.)
+			ELSE
+				*~ nepodarilosa nacitat z INI suboru, koniec aplikacie
+				MESSAGEBOX(INIFAILED, MB_OK + MB_ICONSTOP, ERRORTITLE)
+				writelog(0,INIFAILED+ ' 1')
+				llRetVal = .F.
+			ENDIF	
+		ELSE
+			*~ nepodarilosa nacitat z INI suboru, koniec aplikacie
+			MESSAGEBOX(INIFAILED, MB_OK + MB_ICONSTOP, ERRORTITLE)
+			writelog(0,INIFAILED+ ' 2')
+			llRetVal = .F.
+		ENDIF
+
+		*~ zisti, ci je pripojeny Display
+		lcBuffer = SPACE(1) + CHR(0)
+		IF GetPrivStr("Defaults", "DisplayEnabled", "", @lcBuffer, LEN(lcBuffer), CURDIR() + INIFILE) > 0
+			IF !EMPTY(ALLTRIM(lcBuffer))
+				This.lDisplayEnabled = IIF(VAL(ALLTRIM(lcBuffer)) = 1, .T., .F.)
+			ELSE
+				*~ nepodarilosa nacitat z INI suboru, koniec aplikacie
+				MESSAGEBOX(INIFAILED, MB_OK + MB_ICONSTOP, ERRORTITLE)
+				writelog(0,INIFAILED+ ' 3')
+				llRetVal = .F.
+			ENDIF	
+		ELSE
+			*~ nepodarilosa nacitat z INI suboru, koniec aplikacie
+			MESSAGEBOX(INIFAILED, MB_OK + MB_ICONSTOP, ERRORTITLE)
+			writelog(0,INIFAILED+ ' 4')
+			llRetVal = .F.
+		ENDIF
+
+		*~ zisti, ci je pripojeny TicketReader
+		luReaderEnabled = GetFieldIni('Defaults', 'ReaderEnabled', 4)
+		IF TYPE('luReaderEnabled') == 'C'
+			IF !(luReaderEnabled  == '0')
+				This.lReaderEnabled = .T.
+				This.nReaderPort = This.getReaderPort()				
+			ENDIF	
+		ENDIF
+
+
+		*~ do vlastnoti vlozi log.hodnotu, ktora signalizuje, ze sa testuje stav zasob pri predaji
+		luTestStavPredaj = GetFieldIni('Defaults', 'TestStavPredaj', 5)
+		IF TYPE('luTestStavPredaj') == 'C'
+			IF !(luTestStavPredaj == '0')
+				This.lTestStavPredaj = .T.
+			ENDIF	
+		ENDIF
+
+		*~ do vlastnoti vlozi log.hodnotu, ktora signalizuje, ze sa zapisuje cislo pasu
+		luPas = GetFieldIni('Defaults', 'Pas', 5)
+		IF TYPE('luPas') == 'C'
+			IF !(luPas == '0')
+				This.lPas = .T.
+			ENDIF	
+		ENDIF
+
+		*~ nacitam hodnotu DomaciPredaj z INI
+		lcPredaj = GetFieldIni("Defaults", "DomaciPredaj", 5)
+		IF TYPE("lcPredaj") != 'L'
+			This.lDomaciPredaj = IIF(VAL(lcPredaj) = 1, .T., .F.)
+		ENDIF 
+
+		*~ nacitam hodnotu ZahranicnyPredaj z INI
+		lcPredaj = GetFieldIni("Defaults", "ZahranicnyPredaj", 5)
+		IF TYPE("lcPredaj") != 'L'
+			This.lZahranicnyPredaj = IIF(VAL(lcPredaj) = 1, .T., .F.)
+		ENDIF 
+		
+		*~ nacitam hodnotu DiplomatPredaj z INI
+		lcPredaj = GetFieldIni("Defaults", "DiplomatPredaj", 5)
+		IF TYPE("lcPredaj") != 'L'
+			This.lDiplomatPredaj = IIF(VAL(lcPredaj) = 1, .T., .F.)
+		ENDIF 
+	
+		*~ nacitam hodnotu sadzby DPH z INI
+		lcSadzDph = GetFieldIni("Defaults", "SadzDph", 5)
+		IF TYPE("lcSadzDph") != 'L'
+			This.SadzDph = VAL(lcSadzDph)
+		ENDIF 
+			 
+		*~ nacitam nastavenie pre def. zliav na pokladni
+		lcZlavaBlocek = GetFieldIni("Defaults", "ZlavaBlocek", 5)
+		IF TYPE("lcZlavaBlocek") != 'L'
+			This.lzlavablocek = IIF(VAL(lcZlavaBlocek) = 1, .T., .F.)
+		ENDIF 
+		
+		lcZlavaPolozka = GetFieldIni("Defaults", "ZlavaPolozka", 5)
+		IF TYPE("lcZlavaPolozka") != 'L'
+			This.lzlavapolozka = IIF(VAL(lcZlavaPolozka) = 1, .T., .F.)
+		ENDIF 
+		
+		lcZlavaKarta = GetFieldIni("Defaults", "ZlavaKarta", 5)
+		IF TYPE("lcZlavaKarta") != 'L'
+			This.lzlavakarta = IIF(VAL(lcZlavaKarta) = 1, .T., .F.)
+		ENDIF 
+		
+		lcPredajSKK = GetFieldIni("Defaults", "PredajSKK", 15)
+		IF TYPE("lcPredajSKK") != 'L'
+			This.lpredajSKK = CTOD(lcPredajSKK)
+		ENDIF 
+				
+		*DECLARE this.arrayIdMena(10)
+		
+		*~ zisti ID meny USD vo FM
+		lcValue = GetFieldIni("Meny", "IdMenaUSD", 3)
+		IF TYPE('lcValue') != 'L'
+			STORE VAL(ALLTRIM(lcValue)) TO This.arrayIdMena(FM_CASH_USD)
+		ELSE
+     		writelog(0,'pokladna init return false 1')
+			llRetVal = .F.
+		ENDIF
+		
+		*~ zisti ID meny CAD vo FM
+		lcValue = GetFieldIni("Meny", "IdMenaCAD", 3)
+		IF TYPE('lcValue') != 'L'
+			STORE VAL(ALLTRIM(lcValue)) TO This.arrayIdMena(FM_CASH_CAD)
+		ELSE
+     		writelog(0,'pokladna init return false 1')
+			llRetVal = .F.
+		ENDIF
+		
+		*~ zisti ID meny CHF vo FM
+		lcValue = GetFieldIni("Meny", "IdMenaCHF", 3)
+		IF TYPE('lcValue') != 'L'
+			STORE VAL(ALLTRIM(lcValue)) TO This.arrayIdMena(FM_CASH_CHF)
+		ELSE
+     		writelog(0,'pokladna init return false 1')
+			llRetVal = .F.
+		ENDIF
+		
+		*~ zisti ID meny CZK vo FM
+		lcValue = GetFieldIni("Meny", "IdMenaCZK", 3)
+		IF TYPE('lcValue') != 'L'
+			STORE VAL(ALLTRIM(lcValue)) TO This.arrayIdMena(FM_CASH_CZK)
+		ELSE
+     		writelog(0,'pokladna init return false 1')
+			llRetVal = .F.
+		ENDIF
+		
+		*~ zisti ID meny GBP vo FM
+		lcValue = GetFieldIni("Meny", "IdMenaGBP", 3)
+		IF TYPE('lcValue') != 'L'
+			STORE VAL(ALLTRIM(lcValue)) TO This.arrayIdMena(FM_CASH_GPB)
+		ELSE
+     		writelog(0,'pokladna init return false 1')
+			llRetVal = .F.
+		ENDIF
+		
+		*~ zisti ID meny EUR vo FM
+		lcValue = GetFieldIni("Meny", "IdMenaEUR", 3)
+		IF TYPE('lcValue') != 'L'
+			STORE VAL(ALLTRIM(lcValue)) TO This.arrayIdMena(FM_CASH_EUR)
+		ELSE
+     		writelog(0,'pokladna init return false 1')
+			llRetVal = .F.
+		ENDIF
+		
+		*~ zisti ID meny SKK vo FM
+		lcValue = GetFieldIni("Meny", "IdMenaSKK", 3)
+		IF TYPE('lcValue') != 'L'
+			STORE VAL(ALLTRIM(lcValue)) TO This.arrayIdMena(FM_CASH_SKK)
+		ELSE
+     		writelog(0,'pokladna init return false 1')
+			llRetVal = .F.
+		ENDIF
+		
+		*~ zisti ID meny JPY vo FM
+		lcValue = GetFieldIni("Meny", "IdMenaJPY", 3)
+		IF TYPE('lcValue') != 'L'
+			STORE VAL(ALLTRIM(lcValue)) TO This.arrayIdMena(FM_CASH_JPY)
+		ELSE
+     		writelog(0,'pokladna init return false 1')
+			llRetVal = .F.
+		ENDIF
+		
+		*~ loguj debug spravy
+		lcValue = GetFieldIni("Defaults", "DebugLog", 3)
+		IF TYPE("lcValue ") != 'L'
+			this.bdebuglog = IIF(VAL(lcValue ) = 1, .T., .F.)
+		ENDIF 
+		
+		writelog(1, 'DebugLog = ' + IIF(this.bdebuglog, 'TRUE', 'FALSE'))
+		
+		*nacitanie opravnenej osoby z ini suboru
+		gcOpOsoba = GetFieldIni("Defaults", "OpravnenaOsoba", 50)
+		IF TYPE('gcOpOsoba') = 'L'
+			RETURN .F.
+		ENDIF	
+		
+
+		*nacitanie pozicie opravnenej osoby z ini suboru
+		gcOpOsobaPoz = GetFieldIni("Defaults", "PoziciaOpOs", 50)
+		IF TYPE('gcOpOsobaPoz') = 'L'
+			RETURN .F.
+		ENDIF	
+		
+		*~ zapisanie pristupu k aplikacii
+		SQLEXEC(this.nConnHandle, "EXEC spPristup " + ALLTRIM(STR(This.nPokladna)) + ", '1'")
+	*ENDIF 
+*ENDIF
+
+*--> mj 14.9.2012 rozlisenie ci ide o nasadenie v TRS
+
+		lcQuery = 'select * from param'
+			
+		SQLEXEC(this.nConnHandle, lcQuery, 'curTRS')
+		SELECT curTRS
+		nRecCount = RECCOUNT()
+		IF nrecCount > 0
+			LOCATE FOR param = 'TRS'
+			IF FOUND()
+				dbHodnota = hodnota
+				
+				IF TYPE('dbhodnota') != 'L'
+					*WAIT 'typ premennej je iny ako L' WINDOW 
+					this.btrsmode = IIF(dbhodnota = '1', .T., .F.)
+				ELSE
+					this.btrsmode = hodnota
+				ENDIF 
+					
+				writeLog(1, 'TRSMode = ' + IIF(this.btrsmode , 'true', 'false'))
+			ELSE
+				this.btrsmode = .F.
+			ENDIF 
+			
+			*-->mj 18.12.2012: TRS1212 - upravy pre TRS-BA podla cenovej ponuky CP0128112012 bod 2-4
+			LOCATE FOR param = 'TRS1212'
+			IF FOUND()
+				dbHodnota = hodnota
+				
+				IF TYPE('dbhodnota') != 'L'
+					*WAIT 'typ premennej je iny ako L' WINDOW 
+					this.btrs1212 = IIF(dbhodnota = '1', .T., .F.)
+				ELSE
+					this.btrs1212 = hodnota
+				ENDIF 
+					
+				writeLog(1, 'TRS1212 = ' + IIF(this.btrs1212 , 'true', 'false'))
+			ELSE
+				this.btrs1212 = .F.
+			ENDIF 
+			*<-- mj 18.12.2012
+			
+			*-->mj 3.1.2013 - pridanie moznosti kombinacie tovarov pre mnozstevnu zlavu
+			LOCATE FOR param = 'TRS1301'
+			IF FOUND()
+				dbHodnota = hodnota
+				
+				IF TYPE('dbhodnota') != 'L'
+					*WAIT 'typ premennej je iny ako L' WINDOW 
+					this.btrs1301 = IIF(dbhodnota = '1', .T., .F.)
+				ELSE
+					this.btrs1301 = hodnota
+				ENDIF 
+					
+				writeLog(1, 'TRS1301 = ' + IIF(this.btrs1301 , 'true', 'false'))
+			ELSE
+				this.btrs1212 = .F.
+			ENDIF 
+			*<-- mj 3.1.2013
+			
+			*-->mj 20.9.2017 - vydavanie len v EUR
+			LOCATE FOR param = 'TRS1709'
+			IF FOUND()
+				dbHodnota = hodnota
+				
+				IF TYPE('dbhodnota') != 'L'
+					*WAIT 'typ premennej je iny ako L' WINDOW 
+					this.bTRS1709 = IIF(dbhodnota = '1', .T., .F.)
+				ELSE
+					this.bTRS1709 = hodnota
+				ENDIF 
+					
+				writeLog(1, 'TRS1709 = ' + IIF(this.bTRS1709 , 'true', 'false'))
+			ELSE
+				this.bTRS1709 = .F.
+			ENDIF 
+			*<-- mj 20.9.2017 - vydavanie len v EUR
+			
+			*-->mj 18.7.2013 - pridanie novej zlavy "kup x ks zaplat Y"
+			LOCATE FOR param = 'TRS1307'
+			IF FOUND()
+				dbHodnota = hodnota
+				
+				IF TYPE('dbhodnota') != 'L'
+					*WAIT 'typ premennej je iny ako L' WINDOW 
+					this.btrs1307 = IIF(dbhodnota = '1', .T., .F.)
+				ELSE
+					this.btrs1307 = hodnota
+				ENDIF 
+					
+				writeLog(1, 'TRS1307 = ' + IIF(this.btrs1307 , 'true', 'false'))
+			ELSE
+				this.btrs1212 = .F.
+			ENDIF 
+			*<-- mj 18.7.2013
+		ELSE
+			gbTRSMode = .F.
+			this.btrs1212 = .F. &&< mj 18.12.2012
+			this.btrs1301 = .F. &&< mj 3.1.2012
+			this.btrs1307 = .F. &&< mj 18.7.2012
+			this.bTRS1709 = .F. &&< mj 20.9.2017
+		ENDIF 
+		*<-- mj 14.9.2012	
+	ENDIF 
+ENDIF 
+IF !llRetVal
+    IF THIS.Cleanup()
+		THIS.Cleanup2
+	ENDIF
+ENDIF
+
+RETURN llRetVal
+
+ENDPROC
+[END METHODS]
+[START RESERVED1]
+Class[END RESERVED1]
+[START RESERVED2]
+1[END RESERVED2]
+[START RESERVED3]
+npokladna Identifikátor predajne z INI súboru
+nfmpocriad pocet riadkov pre odriadkovanie na tlaciarni
+nconnhandle handle konekcie na databazu
+npredajna ID predajne
+lfmenabled FM je pripojeny
+ldisplayenabled Display je pripojeny
+lteststavpredaj ci sa testuje stav zasob pri predaji
+cpreviewreport Zobrazovana vyst.zostava
+lfmtestblok porovnavanie poctu blokov v FM a v systeme
+lpas na blok sa uklada cislo pasu
+sadzdph Sadza DPH
+ldomacipredaj domaci predaj
+lzahranicnypredaj predaj len do EU a mimo EU
+lreaderenabled
+nreaderport cislo COM portu
+ldiplomatpredaj
+lzlavablocek zlava na cely blocek
+lzlavapolozka zlava na tovar na blocku
+lzlavakarta zlava podla Karty zliav
+lpredajskk
+bdebuglog
+btrsmode
+btrs1212
+btrs1301
+btrs1307
+btrs1709
+ncisblokstorno Eíslo stornovaného bloèku
+*npokladna_assign 
+*getreaderport 
+^arrayidmena[11,0] 
+[END RESERVED3]
+[START RESERVED6]
+Pixels[END RESERVED6]
+[START RESERVED7]
+Trieda aplikácie[END RESERVED7]
+[START RESERVED8]
+..\include\konstanty.h[END RESERVED8]
+
+[ RECORD]
+[PLATFORM] COMMENT 
+[UNIQUEID] RESERVED  
+[OBJNAME] pokladna
+[START RESERVED1]
+  ..\include\konstanty.h†ÖW½÷T9 c:\program files (x86)\microsoft visual foxpro 7\foxpro.hÄ×{^K*[END RESERVED1]
+[EOF]

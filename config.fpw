@@ -1,0 +1,2 @@
+SCREEN=OFF
+COMMAND = DO "C:\Program Files (x86)\Microsoft Visual FoxPro 7\Tools\eView\VFPSTART.PRG"

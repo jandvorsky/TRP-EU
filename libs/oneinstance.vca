@@ -1,0 +1,140 @@
+SCCTEXT Version 4.0.0.2
+PLATFORM C(8,0),UNIQUEID C(10,0),TIMESTAMP N(10,0),CLASS M(4,0),CLASSLOC M(4,0),BASECLASS M(4,0),OBJNAME M(4,0),PARENT M(4,0),PROPERTIES M(4,0),PROTECTED M(4,0),METHODS M(4,0),OBJCODE M(4,0),OLE M(4,0),OLE2 M(4,0),RESERVED1 M(4,0),RESERVED2 M(4,0),RESERVED3 M(4,0),RESERVED4 M(4,0),RESERVED5 M(4,0),RESERVED6 M(4,0),RESERVED7 M(4,0),RESERVED8 M(4,0),USER M(4,0)
+1252
+
+[ RECORD]
+[PLATFORM] COMMENT 
+[UNIQUEID] Class     
+[START RESERVED1]
+VERSION =   3.00[END RESERVED1]
+
+[ RECORD]
+[PLATFORM] WINDOWS 
+[UNIQUEID] _RS514TZ9M
+[CLASS] custom
+[BASECLASS] custom
+[OBJNAME] oneinstance
+[START PROPERTIES]
+capplicationname = ""
+Name = "oneinstance"
+[END PROPERTIES]
+[START PROTECTED]
+capplicationname
+[END PROTECTED]
+[START METHODS]
+PROCEDURE setapplicationname
+lParameters tcApplicationName
+
+local lcApplicationName, lcApplicationNameAux
+local lnI, lnAt, lcChar
+
+if (not empty(tcApplicationName)) and ;
+	(type("tcApplicationName") == "C")
+	This.cApplicationName = alltrim(tcApplicationName)
+else
+	*-- Take the application's name from the
+	*   name of the current exe/app/main-prg file,
+	*   add "DDE" prefix and "IsOpen" suffix.
+	*   (Eliminate the path, extension, spaces and
+	*    any other "weird" characters.)
+	*-- This name must depend on the app's name and
+	*   it must be "pretty" unique in order to not
+	*   have a conflict with any other DDE channel.
+	lcApplicationName = sys(16, 0)
+	
+	*-- Eliminate the path
+	lnAt = rat("\", lcApplicationName)
+	if lnAt > 0
+		lcApplicationName = substr(lcApplicationName, lnAt + 1)
+	endif
+	
+	*-- Eliminate the extension
+	lnAt = rat(".", lcApplicationName)
+	if lnAt > 0
+		lcApplicationName = left(lcApplicationName, lnAt - 1)
+	endif
+	
+	*-- Eliminate spaces and weird characters
+	lcApplicationNameAux = ""
+	for lnI = 1 to len(lcApplicationName)
+		lcChar = substr(lcApplicationName, lnI, 1)
+		if IsAlpha(lcChar) or IsDigit(lcChar)
+			lcApplicationNameAux = lcApplicationNameAux + lcChar
+		endif
+	endfor
+	This.cApplicationName = ;
+			"DDE" + ;
+			lcApplicationNameAux + ;
+			"IsOpen"
+endif
+ENDPROC
+PROCEDURE Init
+LOCAL lnDDEChannel
+
+*-- Inhibit DDE dialog messages.
+*-- If we do not inhibit these dialogs,
+*   the DDEInitiate will show a dialog
+*   asking if we want to open the 
+*   DDEMyAppIsOpen application...
+DDESetOption("SAFETY", .F.)
+
+WITH This
+	*-- Set the cApplicationName property. This will be
+	*   also the name of the DDE channel.
+	.SetApplicationName()
+	*-- Try to open a DDE channel to the previous
+	*   instance of the application. If the channel
+	*   can be opened, than there is a previous instance,
+	*   so, send it a message to show itself on top
+	*   and close the current instance.
+	*-- The message is sent by DDEInitiate itself.
+	lnDDEChannel = DDEInitiate(.cApplicationName, "ShowApp")
+	IF lnDDEChannel <> -1
+		*-- The DDE channel could be opened.
+		*   Close the DDE channel and
+		*   the current instance of the application.
+		*-- It's important to close explicitly
+		*   the DDE channel, otherwise a nasty error
+		*   may appear...
+		DDETerminate(lnDDEChannel)
+		QUIT
+	ELSE
+		*-- The DDE channel could not be opened.
+		*   This means that the current instance
+		*   is the first one.
+		*-- Set the DDE server.
+		*   (The DDE server will be closed by the
+		*   Destroy method when this object will
+		*   be released.)
+		DDESetService(.cApplicationName, "DEFINE")
+		*-- This set the ActivatePreviousInstance procedure
+		*   to be run when the ShowApp command is sent to
+		*   the application through the DDE channel.
+		*   (This command will be sent only when the user
+		*   will try to open another instance of this application.)
+		DDESetTopic(.cApplicationName, ;
+						"ShowApp", "ActivateAppInstance")
+	ENDIF
+ENDWITH
+ENDPROC
+PROCEDURE Destroy
+*-- Close the DDE server
+DDETerminate(This.cApplicationName)
+ENDPROC
+[END METHODS]
+[START RESERVED1]
+Class[END RESERVED1]
+[START RESERVED2]
+1[END RESERVED2]
+[START RESERVED3]
+capplicationname Stores the name of the application.
+*setapplicationname Sets the cApplicationName property to the specified value. If empty string, then it takes the name from the exe/app file. Ex: "DDEMyAppIsOpen" if the application is MyApp.exe.
+[END RESERVED3]
+[START RESERVED6]
+Pixels[END RESERVED6]
+
+[ RECORD]
+[PLATFORM] COMMENT 
+[UNIQUEID] RESERVED  
+[OBJNAME] oneinstance
+[EOF]
