@@ -11,7 +11,7 @@
 #DEFINE AUTOR			"Ing. Ján Dvorský"
 #DEFINE ORGANIZACIA		""
 #DEFINE COPYRIGHT		"Copyright ©  Ing. Ján Dvorský 2026"
-#DEFINE VERZIA			"Verzia: 7.0.9.10"
+#DEFINE VERZIA			"Verzia: 7.1.0.0"
 #DEFINE SUPPORTEMAIL	"jan.dvorsky@outlook.sk"
 #DEFINE ZLEHESLO		3
 #DEFINE MINDLZKAHESLA	5
